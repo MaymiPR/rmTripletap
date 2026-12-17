@@ -71,9 +71,10 @@ One static binary, `xovi-tripletap`, no C code, `libc` only on Linux:
   records straight from the device (24 bytes on 64-bit, 16 on 32-bit), counts by the events' own timestamps (they keep
   counting across a sleep, unlike a monotonic clock), ignores presses made while a trigger ran, and runs commands with
   `/bin/sh -c`.
-- `install [--dry-run]`: copies itself to `/home/root/xovi-tripletap/xovi-tripletap`, writes `config.default`,
-  `config` only when missing, `version.txt`; writes the unit (`RequiresMountsFor=/home/root`) and its enable link as
-  lasting writes (below); `daemon-reload`; restarts the service. It never restarts the interface.
+- `install [--dry-run]`: copies itself to `/home/root/xovi-tripletap/xovi-tripletap`, writes `config.default` and
+  `config` only when missing (the original's files stay, so its own enable script is the way back), `version.txt`;
+  writes the unit (`RequiresMountsFor=/home/root`) and its enable link as lasting writes (below); `daemon-reload`;
+  restarts the service. It never restarts the interface.
 - `repair`: the unit and link again from the installed binary, for after an OS update. `uninstall`: stop, remove both,
   `daemon-reload`, delete the directory. `status`: one `key=value` line with `repair=needed` when the binary is there
   and the unit is not.
@@ -93,10 +94,28 @@ change is then written through the global `/etc` so systemd sees it now. On reMa
 overlay) one plain write is enough. After an OS update the other A/B slot boots without the unit; `/home` keeps the
 binary and config, and `repair` puts the unit back (until then triple-tap does not run, as with the original).
 
-To prove before anything relies on it, through the lead's test plan only (never install on the tablet on your own):
-the drop-in stays mounted and the mods stay loaded during and after an install; `/` is read-only afterwards; the unit
-is in the lower layer and the service starts after a reboot; a triple press starts xovi; `repair` after a real OS
-update works.
+### How the writes persist, and what is proven
+
+- **Across a reboot.** The overlay's upper layer (`/var/volatile/etc`) is a tmpfs, empty at every boot; the lower layer
+  is the root partition's own `/etc`. The lasting copy is written into that lower layer, so after a reboot the overlay
+  shows it. The running copy, written through the overlay, only makes the change visible before that reboot.
+- **After an OS update.** An update writes the new system to the other A/B root partition and boots it; that partition
+  has none of these files. The home partition (`/home`, encrypted, kept by updates) still holds the binary, its config
+  and certificates, so `repair` writes the system files again. Until then the tool does not run (as with the
+  original). Nothing here touches the bootloader, the partitions or the A/B slots.
+- **Proven in CI** (`tests/overlay.sh`, on Ubuntu's kernel, as root, on mounts shaped like the tablet's: a read-only
+  ext4 root on a writable device, an overlay on its `etc` with a tmpfs upper layer, a tmpfs drop-in on top): the change
+  lands in the root's own `etc` and in the running overlay; the drop-in stays mounted with its file; the root stays
+  read-only for everyone else; the change is still there when the overlay is made anew with an empty upper layer.
+- **Read on the tablet, read-only** (Paper Pro Move, OS 3.29.1, kernel 6.12): `/` is `/dev/root` (a plain ext4
+  partition, no dm-verity), read-only both as a mount and as a superblock; `/etc` is the overlay above, with shared
+  propagation; the drop-in tmpfs is on `/etc/systemd/system/xochitl.service.d`; mount namespaces and
+  `/proc/thread-self` exist. The power button is `event0` (`44440000.bbnsm:pwrkey`). `update.conf` has no
+  `RELEASE_VERSION`, so the OS version comes from `IMG_VERSION` in `/etc/os-release`.
+- **Unproven until the lead's test:** that the tablet's kernel lets the root partition become writable in the private
+  namespace (the original installer's own `mount -o remount,rw /` says it does globally); that it becomes read-only
+  again afterwards (a writer elsewhere on the root partition would keep it writable until the next boot; the tool
+  says so); that the files are there after a real reboot; and `repair` after a real OS update.
 
 ### CI and testing
 
