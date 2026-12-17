@@ -28,9 +28,9 @@ scripts/build.sh   the static aarch64 and armv7 binaries into dist/, with SHA256
 
 ## Design (for the session that builds it)
 
-Nothing below is built yet on `main`. A first draft (`src/config.rs`, `src/watch.rs`, `src/setup.rs`,
-`src/persist.rs`, 11 unit tests) is on the branch `draft/first-code`: tested on Windows only, never compiled for
-Linux, never run on a tablet. Take what helps; it is not reviewed.
+Built: `src/config.rs` (the config), `src/watch.rs` (events, press counting, idle wait inputs), `src/setup.rs` (the
+commands and the service loop), `src/persist.rs` (lasting writes). Proven in CI: the unit tests, and the lasting writes
+on real mounts shaped like the tablet's (`tests/overlay.sh`, as root). Not yet run on a tablet.
 
 ### Licence care
 
@@ -78,7 +78,7 @@ One static binary, `xovi-tripletap`, no C code, `libc` only on Linux:
   `daemon-reload`, delete the directory. `status`: one `key=value` line with `repair=needed` when the binary is there
   and the unit is not.
 
-### Lasting writes without `umount -R /etc` (needs proof on the tablet)
+### Lasting writes without `umount -R /etc` (proven in CI on real mounts; not yet on the tablet)
 
 Facts read on a Paper Pro Move, OS 3.29.1: `/` is ext4, read-only; `/etc` is an overlay whose lower directory is the
 root partition's own `/etc` and whose upper is a tmpfs (`/var/volatile/etc`), so anything written through it is gone
