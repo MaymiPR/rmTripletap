@@ -14,6 +14,7 @@ cleanup() {
     for m in "$root/etc/systemd/system/xochitl.service.d" "$root/etc" "$work/volatile" "$work/view" "$root"; do
         umount -l "$m" 2>/dev/null || true
     done
+    [ -n "${dev:-}" ] && losetup -d "$dev" 2>/dev/null
     rm -rf "$work"
 }
 trap cleanup EXIT
@@ -22,12 +23,14 @@ fail() { echo "FAIL: $*"; exit 1; }
 truncate -s 32M "$work/root.img"
 mkfs.ext4 -q -F "$work/root.img"
 mkdir -p "$root" "$work/volatile" "$work/view"
-mount -o loop "$work/root.img" "$root"
+# a writable device mounted read-only, like the tablet's root (mount -o ro,loop would write-protect the device too)
+dev=$(losetup -f --show "$work/root.img")
+mount "$dev" "$root"
 mkdir -p "$root/etc/systemd/system/xochitl.service.d" "$root/usr/local"
 printf '127.0.0.1 localhost\n' > "$root/etc/hosts"
 echo gone > "$root/etc/gone"
 umount "$root"
-mount -o loop,ro "$work/root.img" "$root"
+mount -o ro "$dev" "$root"
 overlay() {
     mount -t tmpfs tmpfs "$work/volatile"
     mkdir -p "$work/volatile/etc" "$work/volatile/.etc-work"
