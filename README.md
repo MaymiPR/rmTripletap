@@ -4,7 +4,8 @@ Press the power button three times to start xovi again on a reMarkable tablet. O
 systemd service, for the Paper Pro family and reMarkable 1 and 2. Installs without restarting the interface and
 repairs after an OS update. A Rust rewrite of rmitchellscott/xovi-tripletap.
 
-> **Status: in development.** No release yet. The design is in [CLAUDE.md](CLAUDE.md).
+> **Status: not yet tested on a tablet.** Built and tested in CI; the first test on a Paper Pro Move (OS 3.29) is
+> next. The design is in [CLAUDE.md](CLAUDE.md).
 
 ## What it does
 
@@ -15,14 +16,35 @@ an update or a crash left the interface without them.
 ## Install
 
 Releases carry `xovi-tripletap-<version>-aarch64` (Paper Pro family) and `xovi-tripletap-<version>-armv7`
-(reMarkable 1 and 2), with `SHA256SUMS`. On the tablet, as root:
+(reMarkable 1 and 2), with `SHA256SUMS`. Check the download, copy it to the tablet, and install it there as root:
 
 ```sh
-./xovi-tripletap install
+sha256sum -c --ignore-missing SHA256SUMS
+scp xovi-tripletap-<version>-aarch64 root@<tablet>:/tmp/xovi-tripletap
+/tmp/xovi-tripletap install --dry-run   # on the tablet: what would change
+/tmp/xovi-tripletap install
 ```
 
-`--dry-run` shows what would change first. `uninstall`, `repair` (after an OS update) and `status` are the other
-commands. The settings are in `/home/root/xovi-tripletap/config`.
+`status` prints one line of what is in place, `repair` puts the service back after an OS update, and `uninstall`
+removes it. The settings are in `/home/root/xovi-tripletap/config` (`TRIGGER_ACTION`, `TIME_THRESHOLD`,
+`REQUIRED_PRESSES`, `PRE_START_COMMANDS`, `POST_START_COMMANDS`, and optionally `INPUT_DEVICE`).
+
+## What it changes on the tablet
+
+- `/home/root/xovi-tripletap/`: the binary, `version.txt`, and `config` and `config.default` when they are missing.
+- `/etc/systemd/system/xovi-tripletap.service` and its link in `multi-user.target.wants`, written so they survive a
+  reboot. On the Paper Pro family, where `/` is read-only and `/etc` is an overlay, they are written into the root
+  partition's own `/etc` from a private mount namespace, without unmounting `/etc` (xovi's mounts stay) and without
+  making `/` writable for anything else.
+- Its own service restarts; the interface does not.
+
+An OS update installs a new root partition without these files: `status` then says `repair=needed`, and `repair`
+writes them again from `/home`.
+
+## Going back to the original
+
+If the original was installed, its files in the same folder are left alone, so its own `enable.sh` puts its service
+back. Do not use `uninstall` for that: it deletes the whole `/home/root/xovi-tripletap` folder.
 
 ## Credits
 
