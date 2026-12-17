@@ -25,7 +25,9 @@ pub enum Op<'a> {
     /// The path does not exist.
     Remove { path: &'a str },
     /// The file holds what `edit` makes of its current text (an empty text for a missing file); a result that is
-    /// empty while the file is missing leaves it missing.
+    /// empty while the file is missing leaves it missing. (The same module serves rmfakecloud-proxy-rs, which edits
+    /// files; this tool only puts, links and removes them.)
+    #[allow(dead_code)]
     Edit { path: &'a str, edit: Box<dyn Fn(&str) -> String + Send + Sync + 'a> },
 }
 
