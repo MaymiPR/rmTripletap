@@ -150,7 +150,11 @@ mod linux {
                 let data = fs::read(&me).map_err(|e| format!("{}: {e}", me.display()))?;
                 write_home(BIN, &data, 0o755, dry)?;
             }
-            write_home(CONFIG_DEFAULT, config::DEFAULT.as_bytes(), 0o644, dry)?;
+            // the original project's files stay as they are (its pinned config.default among them), so going back
+            // to it is its own enable script; this tool reads the same config keys
+            if !Path::new(CONFIG_DEFAULT).exists() {
+                write_home(CONFIG_DEFAULT, config::DEFAULT.as_bytes(), 0o644, dry)?;
+            }
             if !Path::new(CONFIG).exists() {
                 write_home(CONFIG, config::DEFAULT.as_bytes(), 0o644, dry)?;
             }
