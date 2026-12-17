@@ -1,0 +1,18 @@
+[package]
+name = "xovi-tripletap"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.85"
+license = "AGPL-3.0-only"
+description = "Press the power button three times to start xovi again on a reMarkable tablet"
+repository = "https://github.com/MaymiPR/xovi-tripletap-rs"
+publish = false
+
+[dependencies]
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
