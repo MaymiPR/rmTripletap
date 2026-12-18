@@ -101,7 +101,7 @@ config and restarts only the service:
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/upgrade-dark.svg">
     <img src="docs/screenshots/upgrade.svg" width="100%"
-      alt="An upgrade from 0.1.0: only the binary and version.txt change, the interface was not restarted, status all yes">
+      alt="An upgrade from 0.1.0: only the binary and version.txt change, installed restart=no, status all yes">
   </picture>
 </p>
 
