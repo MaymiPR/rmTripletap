@@ -27,7 +27,14 @@ pub struct Config {
 
 impl Default for Config {
     fn default() -> Self {
-        Config { action: Action::Start, gap_ms: 2000, presses: 3, pre_start: Vec::new(), post_start: Vec::new(), input: None }
+        Config {
+            action: Action::Start,
+            gap_ms: 2000,
+            presses: 3,
+            pre_start: Vec::new(),
+            post_start: Vec::new(),
+            input: None,
+        }
     }
 }
 
@@ -68,7 +75,9 @@ pub fn parse(text: &str) -> (Config, Vec<String>) {
             },
             ("TIME_THRESHOLD", Value::One(v)) => match v.parse::<f64>() {
                 Ok(s) if s > 0.0 && s <= 60.0 => cfg.gap_ms = (s * 1000.0).round() as u64,
-                _ => problems.push(format!("TIME_THRESHOLD={v} is not a number of seconds from 0 to 60")),
+                _ => problems.push(format!(
+                    "TIME_THRESHOLD={v} is not a number of seconds from 0 to 60"
+                )),
             },
             ("REQUIRED_PRESSES", Value::One(v)) => match v.parse::<u32>() {
                 Ok(n) if (2..=10).contains(&n) => cfg.presses = n,
@@ -76,13 +85,20 @@ pub fn parse(text: &str) -> (Config, Vec<String>) {
             },
             ("PRE_START_COMMANDS", Value::List(l)) => cfg.pre_start = l,
             ("POST_START_COMMANDS", Value::List(l)) => cfg.post_start = l,
-            ("INPUT_DEVICE", Value::One(v)) => cfg.input = if v.is_empty() { None } else { Some(v) },
-            ("TRIGGER_ACTION" | "TIME_THRESHOLD" | "REQUIRED_PRESSES" | "INPUT_DEVICE", Value::List(_)) => {
-                problems.push(format!("{name} takes one value, not a list"))
+            ("INPUT_DEVICE", Value::One(v)) => {
+                cfg.input = if v.is_empty() { None } else { Some(v) }
             }
+            (
+                "TRIGGER_ACTION" | "TIME_THRESHOLD" | "REQUIRED_PRESSES" | "INPUT_DEVICE",
+                Value::List(_),
+            ) => problems.push(format!("{name} takes one value, not a list")),
             ("PRE_START_COMMANDS" | "POST_START_COMMANDS", Value::One(v)) => {
                 if v.is_empty() {
-                    if name.starts_with("PRE") { cfg.pre_start.clear() } else { cfg.post_start.clear() }
+                    if name.starts_with("PRE") {
+                        cfg.pre_start.clear()
+                    } else {
+                        cfg.post_start.clear()
+                    }
                 } else {
                     problems.push(format!("{name} takes a list: {name}=( \"command\" )"))
                 }
@@ -244,8 +260,14 @@ POST_START_COMMANDS=("echo \"done\" >> /home/root/x.log" 'two words')
         assert_eq!(cfg.action, Action::Toggle);
         assert_eq!(cfg.gap_ms, 1500);
         assert_eq!(cfg.presses, 2);
-        assert_eq!(cfg.pre_start, ["/home/root/backup-settings.sh", "echo 'Starting xovi'"]);
-        assert_eq!(cfg.post_start, ["echo \"done\" >> /home/root/x.log", "two words"]);
+        assert_eq!(
+            cfg.pre_start,
+            ["/home/root/backup-settings.sh", "echo 'Starting xovi'"]
+        );
+        assert_eq!(
+            cfg.post_start,
+            ["echo \"done\" >> /home/root/x.log", "two words"]
+        );
         assert_eq!(cfg.input, None);
     }
 

@@ -28,7 +28,11 @@ Install, repair and uninstall never restart the interface.";
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let dry = args.iter().any(|a| a == "--dry-run" || a == "-n");
-    let rest: Vec<&str> = args.iter().map(String::as_str).filter(|a| *a != "--dry-run" && *a != "-n").collect();
+    let rest: Vec<&str> = args
+        .iter()
+        .map(String::as_str)
+        .filter(|a| *a != "--dry-run" && *a != "-n")
+        .collect();
     let result = match rest.as_slice() {
         ["run"] => setup::run(),
         ["install"] => setup::install(dry, false),

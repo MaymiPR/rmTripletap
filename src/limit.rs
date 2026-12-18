@@ -39,16 +39,28 @@ mod tests {
         let mark = std::env::temp_dir().join(format!("limit-test-{}", std::process::id()));
         let _ = std::fs::remove_file(&mark);
         let script = format!("(sleep 2; touch {}) & sleep 30", mark.display());
-        let e = run(Command::new("/bin/sh").args(["-c", &script]), Duration::from_millis(300)).unwrap_err();
+        let e = run(
+            Command::new("/bin/sh").args(["-c", &script]),
+            Duration::from_millis(300),
+        )
+        .unwrap_err();
         assert!(e.starts_with("stopped after"), "{e}");
-        assert!(start.elapsed() < Duration::from_secs(2), "{:?}", start.elapsed());
+        assert!(
+            start.elapsed() < Duration::from_secs(2),
+            "{:?}",
+            start.elapsed()
+        );
         std::thread::sleep(Duration::from_secs(3));
         assert!(!mark.exists(), "a process the command started outlived it");
     }
 
     #[test]
     fn a_command_within_its_limit_gives_its_status() {
-        let st = run(Command::new("/bin/sh").args(["-c", "exit 3"]), Duration::from_secs(5)).unwrap();
+        let st = run(
+            Command::new("/bin/sh").args(["-c", "exit 3"]),
+            Duration::from_secs(5),
+        )
+        .unwrap();
         assert_eq!(st.code(), Some(3));
     }
 }

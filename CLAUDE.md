@@ -35,9 +35,12 @@ commands and the service loop), `src/limit.rs` (commands with a time limit), `sr
 in CI: the unit tests, and the lasting writes on real mounts shaped like the tablet's (`tests/overlay.sh`, as root).
 Not yet run on a tablet.
 
-Safety rules, from the audit (SAF-11, SAF-06): a completed sequence triggers at most once per 180 s
-(`watch::COOLDOWN_MS`), since each trigger restarts the interface and the tablet reboots itself after five restarts
-in ten minutes; every command it runs (xovi's start and stop, the configured commands) runs in its own process group
+Safety rules, from the audit (SAF-11, SAF-06): each trigger restarts the interface, and the tablet allows four
+interface starts in ten minutes (`StartLimitBurst=4` on `xochitl.service`; the fifth reboots it). So a completed
+sequence triggers only 300 s after the last action ended (`watch::COOLDOWN_MS`, `Trigger::done`), and is refused
+when the journal shows three starts of `xochitl.service` in the last 600 s (`journalctl -q -o short-unix
+--since=-600s MESSAGE_ID=<SD_MESSAGE_UNIT_STARTED> UNIT=xochitl.service`, read only; an unreadable journal leaves
+the cooldown alone); every command it runs (xovi's start and stop, the configured commands) runs in its own process group
 and is killed with everything it started after 120 s (`limit::COMMAND_LIMIT`); the unit stops restarting after five
 failed starts in ten minutes (`StartLimitBurst=5`, `StartLimitIntervalSec=600`). `persist::change_at` reads the
 running system's files before the lasting write, so a first install still counts what changed.
