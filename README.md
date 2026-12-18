@@ -22,9 +22,9 @@ repairs after an OS update. A Rust rewrite of rmitchellscott/xovi-tripletap.
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/trigger-dark.svg">
-    <img src="docs/screenshots/trigger.svg" width="100%"
-      alt="The service's log on a Paper Pro Move: watching event0, a button sequence, the interface idle, xovi starts">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/hero-dark.svg">
+    <img src="docs/screenshots/hero.svg" width="100%"
+      alt="On a Paper Pro Move: an upgrade from 0.1.0 writes the binary and version.txt; status 1.0.0, all yes">
   </picture>
 </p>
 
@@ -33,7 +33,9 @@ interface can come back without them; three quick presses of the power button ru
 restarts the interface with the mods loaded.
 
 > **Tested on a Paper Pro Move, firmware 3.29.1** (2026-12-18): installed over the original, the triple press started
-> xovi before and after a reboot. Not yet tested: other models, and `repair` after a real OS update.
+> xovi before and after a reboot, and 1.0.0 installed over 0.1.0 without restarting the interface. Not yet tested:
+> other models, `repair` after a real OS update, and the retry that makes the root partition read-only again after
+> a system file is written (an upgrade writes none).
 
 xovi-tripletap-rs is an independent project. It is not affiliated with, endorsed by or sponsored by reMarkable AS.
 reMarkable is their name and only says which tablets the tool works with. Changing a reMarkable's system is at your
@@ -95,13 +97,13 @@ Then press the power button three times within two seconds of each other.
 | `version` | Prints the version. |
 
 `--dry-run` with `install`, `repair` or `uninstall` says what would change and changes nothing. An upgrade keeps your
-config and restarts only the service:
+config and restarts only the service (the picture at the top). Three presses then show in the service's log:
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/upgrade-dark.svg">
-    <img src="docs/screenshots/upgrade.svg" width="100%"
-      alt="An upgrade from 0.1.0: only the binary and version.txt change, installed restart=no, status all yes">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/trigger-dark.svg">
+    <img src="docs/screenshots/trigger.svg" width="100%"
+      alt="The service's log on a Paper Pro Move: watching event0, a button sequence, the interface idle, xovi starts">
   </picture>
 </p>
 

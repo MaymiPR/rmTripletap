@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 815 234" width="815" height="234" role="img" aria-label="On a Paper Pro Move, OS 3.29.1: an upgrade from 0.1.0 to 1.0.0">
+<rect x="0.5" y="0.5" width="814" height="233" rx="10" fill="#0d1117" stroke="#30363d"/>
+<path d="M0.5 32 V10.5 a10 10 0 0 1 10 -10 H804.5 a10 10 0 0 1 10 10 V32 Z" fill="#161b22"/>
+<line x1="0.5" y1="32" x2="814.5" y2="32" stroke="#30363d"/>
+<circle cx="20" cy="16.5" r="5.5" fill="#3d444d"/>
+<circle cx="38" cy="16.5" r="5.5" fill="#3d444d"/>
+<circle cx="56" cy="16.5" r="5.5" fill="#3d444d"/>
+<text x="407.5" y="21" text-anchor="middle" font-family="ui-monospace, 'Cascadia Mono', 'SF Mono', Menlo, Consolas, monospace" font-size="12.5" fill="#8b949e">On a Paper Pro Move, OS 3.29.1: an upgrade from 0.1.0 to 1.0.0</text>
+<text x="24" y="58" font-family="ui-monospace, 'Cascadia Mono', 'SF Mono', Menlo, Consolas, monospace" font-size="14" fill="#e6edf3" xml:space="preserve"><tspan fill="#8b949e">$ </tspan><tspan fill="#3fc1a5" font-weight="600">xovi-tripletap install</tspan></text>
+<text x="24" y="79" font-family="ui-monospace, 'Cascadia Mono', 'SF Mono', Menlo, Consolas, monospace" font-size="14" fill="#e6edf3" xml:space="preserve">wrote: /home/root/xovi-tripletap/xovi-tripletap</text>
+<text x="24" y="100" font-family="ui-monospace, 'Cascadia Mono', 'SF Mono', Menlo, Consolas, monospace" font-size="14" fill="#e6edf3" xml:space="preserve">wrote: /home/root/xovi-tripletap/version.txt</text>
+<text x="24" y="121" font-family="ui-monospace, 'Cascadia Mono', 'SF Mono', Menlo, Consolas, monospace" font-size="14" fill="#e6edf3" xml:space="preserve">install: the system files are already in place</text>
+<text x="24" y="142" font-family="ui-monospace, 'Cascadia Mono', 'SF Mono', Menlo, Consolas, monospace" font-size="14" fill="#e6edf3" xml:space="preserve">xovi-tripletap 1.0.0 is running; the interface was not restarted</text>
+<text x="24" y="163" font-family="ui-monospace, 'Cascadia Mono', 'SF Mono', Menlo, Consolas, monospace" font-size="14" fill="#e6edf3" xml:space="preserve">xovi-tripletap installed restart=no</text>
+<text x="24" y="184" font-family="ui-monospace, 'Cascadia Mono', 'SF Mono', Menlo, Consolas, monospace" font-size="14" fill="#e6edf3" xml:space="preserve"><tspan fill="#8b949e">$ </tspan><tspan fill="#3fc1a5" font-weight="600">xovi-tripletap status</tspan></text>
+<text x="24" y="205" font-family="ui-monospace, 'Cascadia Mono', 'SF Mono', Menlo, Consolas, monospace" font-size="14" fill="#e6edf3" xml:space="preserve">xovi-tripletap status version=1.0.0 installed=yes unit=yes enabled=yes active=yes repair=no</text>
+</svg>
