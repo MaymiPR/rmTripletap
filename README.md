@@ -101,12 +101,13 @@ config and restarts only the service:
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/upgrade-dark.svg">
     <img src="docs/screenshots/upgrade.svg" width="100%"
-      alt="An upgrade from 0.1.0: only the binary and version.txt change, the interface was not restarted, status all yes">
+      alt="An upgrade from 0.1.0: only the binary and version.txt change, installed restart=no, status all yes">
   </picture>
 </p>
 
-After every OS update, run `status`; if it says `repair=needed`, run `repair`. The service's log is in
-`journalctl -u xovi-tripletap`.
+After every OS update, run `status`; if it says `repair=needed` (and exits 3), run `repair`. The last line of each
+command and the status line are stable `key=value` lines for scripts ([the interface](docs/INTERFACE.md)). The service's
+log is in `journalctl -u xovi-tripletap`.
 
 ## Configuration
 
@@ -129,6 +130,7 @@ The commands run as root. Keep `config` owned by root.
 | Document | For |
 |---|---|
 | [docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md) | Every file it writes, OS updates, going back to the original |
+| [docs/INTERFACE.md](docs/INTERFACE.md) | The lines and exit codes scripts can rely on |
 | [CHANGELOG.md](CHANGELOG.md) | Changes per version |
 | [CLAUDE.md](CLAUDE.md) | The design, and what is proven where |
 

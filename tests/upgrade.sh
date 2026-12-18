@@ -31,12 +31,14 @@ grep -q "installed=yes unit=yes enabled=yes active=yes repair=no" /tmp/status ||
 echo "== this build over it: $want"
 cp "$new" /tmp/xovi-tripletap
 echo '$ xovi-tripletap install --dry-run'
-/tmp/xovi-tripletap install --dry-run
+/tmp/xovi-tripletap install --dry-run | tee /tmp/dry
+[ "$(tail -n 1 /tmp/dry)" = "xovi-tripletap installed restart=no dry-run=yes" ] || fail "the dry run's last line"
 echo '$ xovi-tripletap install'
-/tmp/xovi-tripletap install
+/tmp/xovi-tripletap install | tee /tmp/install
+[ "$(tail -n 1 /tmp/install)" = "xovi-tripletap installed restart=no" ] || fail "the install's last line"
 echo '$ xovi-tripletap status'
 "$dir/xovi-tripletap" status | tee /tmp/status
-grep -q "version=$want installed=yes unit=yes enabled=yes active=yes repair=no" /tmp/status || fail "the upgrade is not in place"
+grep -q "^xovi-tripletap status version=$want installed=yes unit=yes enabled=yes active=yes repair=no" /tmp/status || fail "the upgrade is not in place"
 [ "$(cat "$dir/version.txt")" = "$want" ] || fail "version.txt is not $want"
 [ "$(sha256sum "$dir/config")" = "$config_before" ] || fail "the upgrade changed the config"
 cmp -s "$new" "$dir/xovi-tripletap" || fail "the installed binary is not this build"
@@ -47,6 +49,13 @@ for _ in 1 2 3 4 5 6 7 8 9 10; do
 done
 cat /tmp/journal
 grep -q "watching /run/fake-power-button" /tmp/journal || fail "the service does not watch the button"
+
+# without the service file (as after an OS update) status says repair=needed and exits 3
+mv /etc/systemd/system/xovi-tripletap.service /tmp/unit.saved
+rc=0; "$dir/xovi-tripletap" status > /tmp/status || rc=$?
+mv /tmp/unit.saved /etc/systemd/system/xovi-tripletap.service
+[ "$rc" = 3 ] || fail "status exited $rc with a repair needed, not 3"
+grep -q " repair=needed$" /tmp/status || fail "status does not say repair=needed: $(cat /tmp/status)"
 
 echo '$ xovi-tripletap uninstall --dry-run'
 "$dir/xovi-tripletap" uninstall --dry-run

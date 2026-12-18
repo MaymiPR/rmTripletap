@@ -38,7 +38,12 @@ fn main() -> ExitCode {
         ["install"] => setup::install(dry, false),
         ["repair"] => setup::install(dry, true),
         ["uninstall"] => setup::uninstall(dry),
-        ["status"] => setup::status(),
+        // exit 3 when the service needs a repair, so a script need not read the line
+        ["status"] => match setup::status() {
+            Ok(true) => return ExitCode::from(3),
+            Ok(false) => Ok(()),
+            Err(e) => Err(e),
+        },
         ["version" | "--version" | "-V"] => {
             println!("{}", env!("CARGO_PKG_VERSION"));
             Ok(())
