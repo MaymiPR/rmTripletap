@@ -24,4 +24,4 @@ All notable changes to this project are documented here. The format follows
 ### Known limits
 
 - Tested in CI on mounts shaped like the tablet's; the first test on a tablet (Paper Pro Move, OS 3.29) is next.
-- `version.txt` holds the bare version (`0.1.0`), where the original wrote `v1.1.1`.
+- `version.txt` holds the bare version (`1.0.0`), where the original wrote `v1.1.1`.
