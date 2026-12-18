@@ -13,9 +13,10 @@ A service watches the power button. Three presses within two seconds of each oth
 which restarts the tablet's interface with the [xovi](https://github.com/asivery/xovi) mods loaded: the way back after
 an update or a crash left the interface without them.
 
-The sequence works once every three minutes: each one restarts the interface, and the tablet reboots itself when the
-interface restarts too often. A command it runs (xovi's start, or one of your own from the config) is stopped after
-two minutes.
+The sequence works again five minutes after the last action finished, and not at all when the interface already
+started three times in the last ten minutes: each action restarts the interface, and the tablet reboots itself when
+the interface starts too often. The service reads those starts from the system journal. A command it runs (xovi's
+start, or one of your own from the config) is stopped after two minutes.
 
 ## Install
 

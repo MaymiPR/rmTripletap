@@ -37,8 +37,15 @@ WantedBy=multi-user.target
 /// The system files the service needs: its unit and the link that enables it.
 pub fn installed_ops() -> Vec<Op<'static>> {
     vec![
-        Op::Put { path: UNIT, data: UNIT_TEXT.as_bytes().to_vec(), mode: 0o644 },
-        Op::Link { path: WANTS, target: UNIT },
+        Op::Put {
+            path: UNIT,
+            data: UNIT_TEXT.as_bytes().to_vec(),
+            mode: 0o644,
+        },
+        Op::Link {
+            path: WANTS,
+            target: UNIT,
+        },
     ]
 }
 
@@ -48,7 +55,13 @@ pub fn removed_ops() -> Vec<Op<'static>> {
 }
 
 /// The status line from what was found.
-pub fn status_line(installed: bool, lasting: bool, running: bool, enabled: bool, active: bool) -> String {
+pub fn status_line(
+    installed: bool,
+    lasting: bool,
+    running: bool,
+    enabled: bool,
+    active: bool,
+) -> String {
     let yn = |b: bool| if b { "yes" } else { "no" };
     let unit = match (lasting, running) {
         (true, true) => "yes",
@@ -95,9 +108,11 @@ pub use elsewhere::{install, run, status, uninstall};
 mod linux {
     use super::*;
     use crate::config::{self, Action, Config};
-    use crate::persist;
     use crate::limit::{self, COMMAND_LIMIT};
-    use crate::watch::{self, Fed, Trigger, COOLDOWN_MS, EVENT_SIZE};
+    use crate::persist;
+    use crate::watch::{
+        self, Fed, Trigger, COOLDOWN_MS, EVENT_SIZE, START_LIMIT, START_WINDOW_S, UNIT_STARTED,
+    };
     use std::fs;
     use std::io::Read;
     use std::path::Path;
@@ -105,7 +120,10 @@ mod linux {
     use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
     fn systemctl(args: &[&str]) -> Result<(), String> {
-        let st = Command::new("systemctl").args(args).status().map_err(|e| format!("systemctl: {e}"))?;
+        let st = Command::new("systemctl")
+            .args(args)
+            .status()
+            .map_err(|e| format!("systemctl: {e}"))?;
         if st.success() {
             Ok(())
         } else {
@@ -114,7 +132,11 @@ mod linux {
     }
 
     fn quiet(args: &[&str]) -> bool {
-        Command::new("systemctl").args(args).output().map(|o| o.status.success()).unwrap_or(false)
+        Command::new("systemctl")
+            .args(args)
+            .output()
+            .map(|o| o.status.success())
+            .unwrap_or(false)
     }
 
     fn report(what: &str, dry: bool, out: &persist::Outcome) {
@@ -134,8 +156,16 @@ mod linux {
 
     /// Writes a file in the home partition through a temporary file, so a reader never sees half of it.
     fn write_home(path: &str, data: &[u8], mode: u32, dry: bool) -> Result<(), String> {
-        let changed = persist::apply(Path::new("/"), &[persist::Op::Put { path, data: data.to_vec(), mode }], !dry)
-            .map_err(|e| format!("{path}: {e}"))?;
+        let changed = persist::apply(
+            Path::new("/"),
+            &[persist::Op::Put {
+                path,
+                data: data.to_vec(),
+                mode,
+            }],
+            !dry,
+        )
+        .map_err(|e| format!("{path}: {e}"))?;
         if !changed.is_empty() {
             println!("{}: {path}", if dry { "would write" } else { "wrote" });
         }
@@ -162,9 +192,15 @@ mod linux {
             if !Path::new(CONFIG).exists() {
                 write_home(CONFIG, config::DEFAULT.as_bytes(), 0o644, dry)?;
             }
-            write_home(VERSION_FILE, format!("{}\n", env!("CARGO_PKG_VERSION")).as_bytes(), 0o644, dry)?;
+            write_home(
+                VERSION_FILE,
+                format!("{}\n", env!("CARGO_PKG_VERSION")).as_bytes(),
+                0o644,
+                dry,
+            )?;
         }
-        let out = persist::change(&installed_ops(), !dry).map_err(|e| format!("the system files: {e}"))?;
+        let out = persist::change(&installed_ops(), !dry)
+            .map_err(|e| format!("the system files: {e}"))?;
         report(if repair { "repair" } else { "install" }, dry, &out);
         if dry {
             println!("would run: systemctl daemon-reload; systemctl restart {UNIT_NAME}");
@@ -172,7 +208,10 @@ mod linux {
         }
         systemctl(&["daemon-reload"])?;
         systemctl(&["restart", UNIT_NAME])?;
-        println!("xovi-tripletap {} is running; the interface was not restarted", env!("CARGO_PKG_VERSION"));
+        println!(
+            "xovi-tripletap {} is running; the interface was not restarted",
+            env!("CARGO_PKG_VERSION")
+        );
         Ok(())
     }
 
@@ -182,7 +221,8 @@ mod linux {
         } else {
             let _ = Command::new("systemctl").args(["stop", UNIT_NAME]).status();
         }
-        let out = persist::change(&removed_ops(), !dry).map_err(|e| format!("the system files: {e}"))?;
+        let out =
+            persist::change(&removed_ops(), !dry).map_err(|e| format!("the system files: {e}"))?;
         report("uninstall", dry, &out);
         if dry {
             println!("would run: systemctl daemon-reload");
@@ -200,17 +240,24 @@ mod linux {
     }
 
     pub fn status() -> Result<(), String> {
-        let out = persist::change(&installed_ops(), false).map_err(|e| format!("the system files: {e}"))?;
+        let out = persist::change(&installed_ops(), false)
+            .map_err(|e| format!("the system files: {e}"))?;
         let lasting = out.lasting.is_empty();
         let running = out.running.is_empty();
         let enabled = quiet(&["is-enabled", "--quiet", UNIT_NAME]);
         let active = quiet(&["is-active", "--quiet", UNIT_NAME]);
-        println!("{}", status_line(Path::new(BIN).exists(), lasting, running, enabled, active));
+        println!(
+            "{}",
+            status_line(Path::new(BIN).exists(), lasting, running, enabled, active)
+        );
         Ok(())
     }
 
     fn now_ms() -> u64 {
-        SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0)
+        SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map(|d| d.as_millis() as u64)
+            .unwrap_or(0)
     }
 
     pub fn run() -> Result<(), String> {
@@ -228,13 +275,20 @@ mod linux {
             }
         };
         let model = fs::read_to_string("/proc/device-tree/model").unwrap_or_default();
-        let input = cfg.input.clone().unwrap_or_else(|| watch::input_for(&model).to_string());
+        let input = cfg
+            .input
+            .clone()
+            .unwrap_or_else(|| watch::input_for(&model).to_string());
         let mut dev = fs::File::open(&input).map_err(|e| format!("{input}: {e}"))?;
         println!(
             "watching {input}: {} presses within {} ms of each other {}",
             cfg.presses,
             cfg.gap_ms,
-            if cfg.action == Action::Toggle { "toggle xovi" } else { "start xovi" }
+            if cfg.action == Action::Toggle {
+                "toggle xovi"
+            } else {
+                "start xovi"
+            }
         );
         let mut trigger_on = Trigger::new(cfg.gap_ms, cfg.presses, COOLDOWN_MS);
         let mut ignore_before = 0u64;
@@ -245,21 +299,64 @@ mod linux {
                 return Err(format!("{input} closed"));
             }
             for chunk in buf[..n].chunks_exact(EVENT_SIZE) {
-                let Some(e) = watch::parse_event(chunk) else { continue };
+                let Some(e) = watch::parse_event(chunk) else {
+                    continue;
+                };
                 // presses made while the last trigger ran are not the start of a new sequence
                 if e.ms < ignore_before {
                     continue;
                 }
                 match trigger_on.feed(&e) {
                     Fed::Trigger => {
-                        trigger(&cfg);
+                        let recent = recent_starts();
+                        if watch::start_refused(recent) {
+                            println!(
+                                "the button sequence: refused, the interface started {} times in the last {} s and \
+                                 the tablet restarts itself at {START_LIMIT}; try again later",
+                                recent.unwrap_or(0),
+                                START_WINDOW_S
+                            );
+                        } else {
+                            if recent.is_none() {
+                                println!("the interface's recent starts could not be read; the cooldown alone applies");
+                            }
+                            trigger(&cfg);
+                            trigger_on.done(now_ms());
+                        }
                         ignore_before = now_ms();
                     }
-                    Fed::TooSoon => println!("the button sequence again within {} s: ignored", COOLDOWN_MS / 1000),
+                    Fed::TooSoon => {
+                        println!(
+                            "the button sequence within {} s of the last action's end: ignored",
+                            COOLDOWN_MS / 1000
+                        )
+                    }
                     Fed::Nothing => {}
                 }
             }
         }
+    }
+
+    /// The interface's starts in the last ten minutes, from the journal (read only): systemd logs each start of
+    /// `xochitl.service` with the message id `UNIT_STARTED`.
+    fn recent_starts() -> Option<usize> {
+        let since = format!("--since=-{START_WINDOW_S}s");
+        let id = format!("MESSAGE_ID={UNIT_STARTED}");
+        let o = Command::new("journalctl")
+            .args([
+                "-q",
+                "--no-pager",
+                "-o",
+                "short-unix",
+                &since,
+                &id,
+                "UNIT=xochitl.service",
+            ])
+            .output()
+            .ok()?;
+        o.status
+            .success()
+            .then(|| watch::count_starts(&String::from_utf8_lossy(&o.stdout)))
     }
 
     fn sh(cmd: &str, what: &str) {
@@ -275,7 +372,9 @@ mod linux {
         Command::new("systemctl")
             .args(["show", "xochitl.service", "--property=Environment"])
             .output()
-            .map(|o| String::from_utf8_lossy(&o.stdout).contains("LD_PRELOAD=/home/root/xovi/xovi.so"))
+            .map(|o| {
+                String::from_utf8_lossy(&o.stdout).contains("LD_PRELOAD=/home/root/xovi/xovi.so")
+            })
             .unwrap_or(false)
     }
 
@@ -319,7 +418,10 @@ mod linux {
         let mut total = 0;
         let mut running = false;
         for t in fs::read_dir(format!("/proc/{pid}/task")).ok()?.flatten() {
-            if let Some((ticks, r)) = fs::read_to_string(t.path().join("stat")).ok().and_then(|s| watch::thread_activity(&s)) {
+            if let Some((ticks, r)) = fs::read_to_string(t.path().join("stat"))
+                .ok()
+                .and_then(|s| watch::thread_activity(&s))
+            {
                 total += ticks;
                 running |= r;
             }
@@ -341,11 +443,17 @@ mod linux {
             }
             last = now;
             if since.elapsed() >= quiet {
-                println!("the interface is idle after {} ms", start.elapsed().as_millis());
+                println!(
+                    "the interface is idle after {} ms",
+                    start.elapsed().as_millis()
+                );
                 return;
             }
         }
-        println!("the interface is still busy after {} ms; going on", limit.as_millis());
+        println!(
+            "the interface is still busy after {} ms; going on",
+            limit.as_millis()
+        );
     }
 }
 
@@ -356,20 +464,35 @@ mod tests {
     #[test]
     fn the_unit_runs_the_installed_binary_and_is_enabled_by_its_link() {
         assert!(UNIT_TEXT.contains(&format!("ExecStart={BIN} run")));
-        assert!(UNIT_TEXT.contains("WantedBy=multi-user.target") && WANTS.contains("multi-user.target.wants"));
+        assert!(
+            UNIT_TEXT.contains("WantedBy=multi-user.target")
+                && WANTS.contains("multi-user.target.wants")
+        );
         // the start limit belongs to [Unit], before [Service]
         let unit_part = UNIT_TEXT.split("[Service]").next().unwrap();
-        assert!(unit_part.contains("StartLimitIntervalSec=600") && unit_part.contains("StartLimitBurst=5"));
+        assert!(
+            unit_part.contains("StartLimitIntervalSec=600")
+                && unit_part.contains("StartLimitBurst=5")
+        );
         let ops = installed_ops();
-        assert_eq!(ops.iter().map(|o| o.path()).collect::<Vec<_>>(), [UNIT, WANTS]);
-        assert_eq!(removed_ops().iter().map(|o| o.path()).collect::<Vec<_>>(), [WANTS, UNIT]);
+        assert_eq!(
+            ops.iter().map(|o| o.path()).collect::<Vec<_>>(),
+            [UNIT, WANTS]
+        );
+        assert_eq!(
+            removed_ops().iter().map(|o| o.path()).collect::<Vec<_>>(),
+            [WANTS, UNIT]
+        );
         assert!(BIN.starts_with(DIR) && CONFIG.starts_with(DIR) && VERSION_FILE.starts_with(DIR));
     }
 
     #[test]
     fn the_status_line_says_when_a_repair_is_needed() {
         let ok = status_line(true, true, true, true, true);
-        assert!(ok.contains("installed=yes unit=yes enabled=yes active=yes repair=no"), "{ok}");
+        assert!(
+            ok.contains("installed=yes unit=yes enabled=yes active=yes repair=no"),
+            "{ok}"
+        );
         // after an OS update the home partition still has the binary, the system has no unit
         let after_update = status_line(true, false, false, false, false);
         assert!(after_update.contains("unit=no") && after_update.ends_with("repair=needed"));
