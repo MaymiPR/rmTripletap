@@ -4,8 +4,9 @@ Press the power button three times to start xovi again on a reMarkable tablet. O
 systemd service, for the Paper Pro family and reMarkable 1 and 2. Installs without restarting the interface and
 repairs after an OS update. A Rust rewrite of rmitchellscott/xovi-tripletap.
 
-> **Status: not yet tested on a tablet.** Built and tested in CI; the first test on a Paper Pro Move (OS 3.29) is
-> next. The design is in [CLAUDE.md](CLAUDE.md).
+> **Status: tested on a Paper Pro Move (OS 3.29.1), 2026-12-18.** Installed over the original; the triple press
+> started xovi before and after a reboot. Not yet tested: other models, and `repair` after an OS update. The design
+> is in [CLAUDE.md](CLAUDE.md).
 
 ## What it does
 
