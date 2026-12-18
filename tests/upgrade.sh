@@ -17,6 +17,8 @@ trap cleanup EXIT
 # the runner has no power button: the service watches a pipe nobody writes to, so it runs and waits
 mkdir -p "$dir"
 mkfifo /run/fake-power-button
+# a pipe opens only once something holds its other end: this script holds it while the test runs
+exec 3<>/run/fake-power-button
 printf 'TRIGGER_ACTION="start"\nTIME_THRESHOLD=2\nREQUIRED_PRESSES=3\nINPUT_DEVICE="/run/fake-power-button"\n' > "$dir/config"
 config_before=$(sha256sum "$dir/config")
 
@@ -38,8 +40,12 @@ grep -q "version=$want installed=yes unit=yes enabled=yes active=yes repair=no" 
 [ "$(cat "$dir/version.txt")" = "$want" ] || fail "version.txt is not $want"
 [ "$(sha256sum "$dir/config")" = "$config_before" ] || fail "the upgrade changed the config"
 cmp -s "$new" "$dir/xovi-tripletap" || fail "the installed binary is not this build"
-sleep 1
-journalctl -u xovi-tripletap.service -n 3 --no-pager -o cat | tee /tmp/journal
+for _ in 1 2 3 4 5 6 7 8 9 10; do
+    journalctl -u xovi-tripletap.service -n 1 --no-pager -o cat > /tmp/journal
+    grep -q "watching /run/fake-power-button" /tmp/journal && break
+    sleep 1
+done
+cat /tmp/journal
 grep -q "watching /run/fake-power-button" /tmp/journal || fail "the service does not watch the button"
 
 echo '$ xovi-tripletap uninstall --dry-run'
