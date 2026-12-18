@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-18
+
 ### Added
 
 - `xovi-tripletap run`: watches the power button and starts xovi (or toggles it) after the configured number of
@@ -25,5 +27,7 @@ All notable changes to this project are documented here. The format follows
 
 ### Known limits
 
-- Tested in CI on mounts shaped like the tablet's; the first test on a tablet (Paper Pro Move, OS 3.29) is next.
+- Tested on a Paper Pro Move (OS 3.29.1): installed over the original, the triple press before and after a reboot,
+  and 1.0.0 installed over 0.1.0. Not yet tested: other models, `repair` after a real OS update, and the retry that
+  makes the root partition read-only again on a tablet (CI covers it on mounts shaped like the tablet's).
 - `version.txt` holds the bare version (`1.0.0`), where the original wrote `v1.1.1`.
