@@ -2,6 +2,8 @@
 #![cfg_attr(not(target_os = "linux"), allow(dead_code))]
 
 mod config;
+#[cfg(target_os = "linux")]
+mod limit;
 mod persist;
 mod setup;
 mod watch;

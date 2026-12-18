@@ -31,8 +31,16 @@ scripts/build.sh   the static aarch64 and armv7 binaries into dist/, with SHA256
 ## Design (for the session that builds it)
 
 Built: `src/config.rs` (the config), `src/watch.rs` (events, press counting, idle wait inputs), `src/setup.rs` (the
-commands and the service loop), `src/persist.rs` (lasting writes). Proven in CI: the unit tests, and the lasting writes
-on real mounts shaped like the tablet's (`tests/overlay.sh`, as root). Not yet run on a tablet.
+commands and the service loop), `src/limit.rs` (commands with a time limit), `src/persist.rs` (lasting writes). Proven
+in CI: the unit tests, and the lasting writes on real mounts shaped like the tablet's (`tests/overlay.sh`, as root).
+Not yet run on a tablet.
+
+Safety rules, from the audit (SAF-11, SAF-06): a completed sequence triggers at most once per 180 s
+(`watch::COOLDOWN_MS`), since each trigger restarts the interface and the tablet reboots itself after five restarts
+in ten minutes; every command it runs (xovi's start and stop, the configured commands) runs in its own process group
+and is killed with everything it started after 120 s (`limit::COMMAND_LIMIT`); the unit stops restarting after five
+failed starts in ten minutes (`StartLimitBurst=5`, `StartLimitIntervalSec=600`). `persist::change_at` reads the
+running system's files before the lasting write, so a first install still counts what changed.
 
 ### Licence care
 

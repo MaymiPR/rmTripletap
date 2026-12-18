@@ -12,7 +12,10 @@ All notable changes to this project are documented here. The format follows
   presses, waiting first for the interface to be idle on OS 3.28 and later. Reads the original project's config keys.
 - `install`, `repair`, `uninstall` (each with `--dry-run`) and `status`: the service is installed lastingly without
   unmounting `/etc` and without restarting the interface.
-- Static binaries for the Paper Pro family (`aarch64`) and reMarkable 1 and 2 (`armv7`), with `SHA256SUMS`.
+- A button sequence triggers at most once every three minutes, each command it runs is stopped after two minutes,
+  and the service stops restarting after five failed starts in ten minutes.
+- Static binaries for the Paper Pro family (`aarch64`) and reMarkable 1 and 2 (`armv7`), with `SHA256SUMS` and build
+  provenance (`gh attestation verify`).
 
 ### Known limits
 

@@ -15,17 +15,20 @@ pub const WANTS: &str = "/etc/systemd/system/multi-user.target.wants/xovi-triple
 pub const XOVI_START: &str = "/home/root/xovi/start";
 pub const XOVI_STOCK: &str = "/home/root/xovi/stock";
 
-/// The service. `RequiresMountsFor` waits for the home partition, which holds the binary.
+/// The service. `RequiresMountsFor` waits for the home partition, which holds the binary; after five failed starts
+/// in ten minutes (a missing input device, say) systemd stops trying until the next boot or `systemctl restart`.
 pub const UNIT_TEXT: &str = "\
 [Unit]
 Description=Start xovi with a triple press of the power button (xovi-tripletap-rs)
 RequiresMountsFor=/home/root
+StartLimitIntervalSec=600
+StartLimitBurst=5
 
 [Service]
 Type=simple
 ExecStart=/home/root/xovi-tripletap/xovi-tripletap run
 Restart=always
-RestartSec=5
+RestartSec=10
 
 [Install]
 WantedBy=multi-user.target
@@ -93,7 +96,8 @@ mod linux {
     use super::*;
     use crate::config::{self, Action, Config};
     use crate::persist;
-    use crate::watch::{self, Presses, EVENT_SIZE};
+    use crate::limit::{self, COMMAND_LIMIT};
+    use crate::watch::{self, Fed, Trigger, COOLDOWN_MS, EVENT_SIZE};
     use std::fs;
     use std::io::Read;
     use std::path::Path;
@@ -232,7 +236,7 @@ mod linux {
             cfg.gap_ms,
             if cfg.action == Action::Toggle { "toggle xovi" } else { "start xovi" }
         );
-        let mut presses = Presses::new(cfg.gap_ms, cfg.presses);
+        let mut trigger_on = Trigger::new(cfg.gap_ms, cfg.presses, COOLDOWN_MS);
         let mut ignore_before = 0u64;
         let mut buf = vec![0u8; EVENT_SIZE * 64];
         loop {
@@ -246,9 +250,13 @@ mod linux {
                 if e.ms < ignore_before {
                     continue;
                 }
-                if presses.feed(&e) {
-                    trigger(&cfg);
-                    ignore_before = now_ms();
+                match trigger_on.feed(&e) {
+                    Fed::Trigger => {
+                        trigger(&cfg);
+                        ignore_before = now_ms();
+                    }
+                    Fed::TooSoon => println!("the button sequence again within {} s: ignored", COOLDOWN_MS / 1000),
+                    Fed::Nothing => {}
                 }
             }
         }
@@ -256,10 +264,10 @@ mod linux {
 
     fn sh(cmd: &str, what: &str) {
         println!("{what}: {cmd}");
-        match Command::new("/bin/sh").args(["-c", cmd]).status() {
+        match limit::run(Command::new("/bin/sh").args(["-c", cmd]), COMMAND_LIMIT) {
             Ok(s) if s.success() => {}
             Ok(s) => println!("{what} failed ({s}); going on"),
-            Err(e) => println!("{what} could not run: {e}; going on"),
+            Err(e) => println!("{what}: {e}; going on"),
         }
     }
 
@@ -349,6 +357,9 @@ mod tests {
     fn the_unit_runs_the_installed_binary_and_is_enabled_by_its_link() {
         assert!(UNIT_TEXT.contains(&format!("ExecStart={BIN} run")));
         assert!(UNIT_TEXT.contains("WantedBy=multi-user.target") && WANTS.contains("multi-user.target.wants"));
+        // the start limit belongs to [Unit], before [Service]
+        let unit_part = UNIT_TEXT.split("[Service]").next().unwrap();
+        assert!(unit_part.contains("StartLimitIntervalSec=600") && unit_part.contains("StartLimitBurst=5"));
         let ops = installed_ops();
         assert_eq!(ops.iter().map(|o| o.path()).collect::<Vec<_>>(), [UNIT, WANTS]);
         assert_eq!(removed_ops().iter().map(|o| o.path()).collect::<Vec<_>>(), [WANTS, UNIT]);
