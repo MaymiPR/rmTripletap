@@ -33,7 +33,7 @@ scripts/build.sh   the static aarch64 and armv7 binaries into dist/, with SHA256
 Built: `src/config.rs` (the config), `src/watch.rs` (events, press counting, idle wait inputs), `src/setup.rs` (the
 commands and the service loop), `src/limit.rs` (commands with a time limit), `src/persist.rs` (lasting writes). Proven
 in CI: the unit tests, and the lasting writes on real mounts shaped like the tablet's (`tests/overlay.sh`, as root).
-Not yet run on a tablet.
+Run on a Paper Pro Move (OS 3.29.1) on 2026-12-18: install over the original, the triple press, a reboot.
 
 Safety rules, from the audit (SAF-11, SAF-06): each trigger restarts the interface, and the tablet allows four
 interface starts in ten minutes (`StartLimitBurst=4` on `xochitl.service`; the fifth reboots it). So a completed
@@ -92,7 +92,7 @@ One static binary, `xovi-tripletap`, no C code, `libc` only on Linux:
   `daemon-reload`, delete the directory. `status`: one `key=value` line with `repair=needed` when the binary is there
   and the unit is not.
 
-### Lasting writes without `umount -R /etc` (proven in CI on real mounts; not yet on the tablet)
+### Lasting writes without `umount -R /etc` (proven in CI on real mounts and on a Paper Pro Move)
 
 Facts read on a Paper Pro Move, OS 3.29.1: `/` is ext4, read-only; `/etc` is an overlay whose lower directory is the
 root partition's own `/etc` and whose upper is a tmpfs (`/var/volatile/etc`), so anything written through it is gone
@@ -125,10 +125,12 @@ binary and config, and `repair` puts the unit back (until then triple-tap does n
   propagation; the drop-in tmpfs is on `/etc/systemd/system/xochitl.service.d`; mount namespaces and
   `/proc/thread-self` exist. The power button is `event0` (`44440000.bbnsm:pwrkey`). `update.conf` has no
   `RELEASE_VERSION`, so the OS version comes from `IMG_VERSION` in `/etc/os-release`.
-- **Unproven until the lead's test:** that the tablet's kernel lets the root partition become writable in the private
-  namespace (the original installer's own `mount -o remount,rw /` says it does globally); that it becomes read-only
-  again afterwards (a writer elsewhere on the root partition would keep it writable until the next boot; the tool
-  says so); that the files are there after a real reboot; and `repair` after a real OS update.
+- **Proven on the tablet** (Paper Pro Move, OS 3.29.1, 2026-12-18): the root partition becomes writable in the
+  private namespace, the files land in both layers, and they are there after a real reboot. That build could not make
+  the partition itself read-only again ("Resource busy": the running `/etc` overlay still held the files it had
+  replaced); `/` stayed read-only for every program and was read-only after the reboot. Since then the tool drops
+  those cached entries and tries again (`persist::read_only_again`); CI reproduces the refusal and checks the
+  partition's own flag (`tests/overlay.sh`). Unproven: that retry on the tablet, and `repair` after a real OS update.
 
 ### CI and testing
 

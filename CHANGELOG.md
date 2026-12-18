@@ -15,6 +15,8 @@ All notable changes to this project are documented here. The format follows
 - A button sequence triggers only five minutes after the last action finished, and is refused when the interface
   started three times in the last ten minutes (read from the journal); each command it runs is stopped after two
   minutes, and the service stops restarting after five failed starts in ten minutes.
+- The lasting writes reach the root partition's own `/etc` from a private view, and the partition is made read-only
+  again afterwards even when the kernel first refuses it as busy.
 - Static binaries for the Paper Pro family (`aarch64`) and reMarkable 1 and 2 (`armv7`), with `SHA256SUMS`.
 - Release files carry a build provenance attestation, so `gh attestation verify` shows that this repository's
   release workflow built them.
