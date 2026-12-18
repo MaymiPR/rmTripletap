@@ -20,6 +20,8 @@ Releases carry `xovi-tripletap-<version>-aarch64` (Paper Pro family) and `xovi-t
 
 ```sh
 sha256sum -c --ignore-missing SHA256SUMS
+# optional, with the GitHub CLI: shows that this repository's release workflow built the file
+gh attestation verify xovi-tripletap-<version>-aarch64 --repo MaymiPR/xovi-tripletap-rs
 scp xovi-tripletap-<version>-aarch64 root@<tablet>:/tmp/xovi-tripletap
 /tmp/xovi-tripletap install --dry-run   # on the tablet: what would change
 /tmp/xovi-tripletap install

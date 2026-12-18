@@ -13,6 +13,8 @@ All notable changes to this project are documented here. The format follows
 - `install`, `repair`, `uninstall` (each with `--dry-run`) and `status`: the service is installed lastingly without
   unmounting `/etc` and without restarting the interface.
 - Static binaries for the Paper Pro family (`aarch64`) and reMarkable 1 and 2 (`armv7`), with `SHA256SUMS`.
+- Release files carry a build provenance attestation, so `gh attestation verify` shows that this repository's
+  release workflow built them.
 
 ### Known limits
 
