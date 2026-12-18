@@ -69,15 +69,33 @@ pub fn status_line(
         (true, false) => "after-restart",
         (false, false) => "no",
     };
-    let repair = installed && !(lasting && running);
+    let repair = repair_needed(installed, lasting, running);
     format!(
-        "xovi-tripletap-rs version={} installed={} unit={unit} enabled={} active={} repair={}",
+        "{TOOL} status version={} installed={} unit={unit} enabled={} active={} repair={}",
         env!("CARGO_PKG_VERSION"),
         yn(installed),
         yn(enabled),
         yn(active),
         if repair { "needed" } else { "no" }
     )
+}
+
+/// The name every line for scripts starts with: the binary's.
+pub const TOOL: &str = "xovi-tripletap";
+
+/// The last line of `install`, `repair` and `uninstall`, for scripts: the tool, what it did (past tense), then
+/// `key=value` fields; a later version may add fields, so a reader ignores keys it does not know. This tool never
+/// restarts the interface, so `restart` is always `no` (the same field as rmfakecloud-proxy's).
+pub fn result_line(verb: &str, dry: bool) -> String {
+    format!(
+        "{TOOL} {verb} restart=no{}",
+        if dry { " dry-run=yes" } else { "" }
+    )
+}
+
+/// Whether `status` asks for a repair (and exits 3): the binary is there and the service is not, in full.
+pub fn repair_needed(installed: bool, lasting: bool, running: bool) -> bool {
+    installed && !(lasting && running)
 }
 
 #[cfg(target_os = "linux")]
@@ -97,8 +115,8 @@ mod elsewhere {
     pub fn uninstall(_: bool) -> Result<(), String> {
         tablet_only()
     }
-    pub fn status() -> Result<(), String> {
-        tablet_only()
+    pub fn status() -> Result<bool, String> {
+        Err("this command runs on the tablet (Linux) only".into())
     }
 }
 #[cfg(not(target_os = "linux"))]
@@ -202,8 +220,10 @@ mod linux {
         let out = persist::change(&installed_ops(), !dry)
             .map_err(|e| format!("the system files: {e}"))?;
         report(if repair { "repair" } else { "install" }, dry, &out);
+        let verb = if repair { "repaired" } else { "installed" };
         if dry {
             println!("would run: systemctl daemon-reload; systemctl restart {UNIT_NAME}");
+            println!("{}", result_line(verb, true));
             return Ok(());
         }
         systemctl(&["daemon-reload"])?;
@@ -212,6 +232,7 @@ mod linux {
             "xovi-tripletap {} is running; the interface was not restarted",
             env!("CARGO_PKG_VERSION")
         );
+        println!("{}", result_line(verb, false));
         Ok(())
     }
 
@@ -229,6 +250,7 @@ mod linux {
             if Path::new(DIR).exists() {
                 println!("would remove: {DIR}");
             }
+            println!("{}", result_line("uninstalled", true));
             return Ok(());
         }
         systemctl(&["daemon-reload"])?;
@@ -236,21 +258,24 @@ mod linux {
             fs::remove_dir_all(DIR).map_err(|e| format!("{DIR}: {e}"))?;
             println!("removed: {DIR}");
         }
+        println!("{}", result_line("uninstalled", false));
         Ok(())
     }
 
-    pub fn status() -> Result<(), String> {
+    /// Prints the status line; true when it says `repair=needed`.
+    pub fn status() -> Result<bool, String> {
         let out = persist::change(&installed_ops(), false)
             .map_err(|e| format!("the system files: {e}"))?;
         let lasting = out.lasting.is_empty();
         let running = out.running.is_empty();
         let enabled = quiet(&["is-enabled", "--quiet", UNIT_NAME]);
         let active = quiet(&["is-active", "--quiet", UNIT_NAME]);
+        let installed = Path::new(BIN).exists();
         println!(
             "{}",
-            status_line(Path::new(BIN).exists(), lasting, running, enabled, active)
+            status_line(installed, lasting, running, enabled, active)
         );
-        Ok(())
+        Ok(repair_needed(installed, lasting, running))
     }
 
     fn now_ms() -> u64 {
@@ -487,8 +512,40 @@ mod tests {
     }
 
     #[test]
+    fn every_line_for_scripts_is_the_tool_a_word_and_key_value_fields() {
+        assert_eq!(
+            result_line("installed", false),
+            "xovi-tripletap installed restart=no"
+        );
+        assert_eq!(
+            result_line("repaired", true),
+            "xovi-tripletap repaired restart=no dry-run=yes"
+        );
+        for line in [
+            result_line("uninstalled", true),
+            status_line(true, true, false, true, true),
+        ] {
+            let mut words = line.split(' ');
+            assert_eq!(words.next(), Some(TOOL));
+            assert!(words.next().is_some_and(|w| !w.contains('=')));
+            assert!(
+                words.all(|w| w
+                    .split_once('=')
+                    .is_some_and(|(k, v)| !k.is_empty() && !v.is_empty())),
+                "{line}"
+            );
+        }
+    }
+
+    #[test]
     fn the_status_line_says_when_a_repair_is_needed() {
         let ok = status_line(true, true, true, true, true);
+        assert!(ok.starts_with("xovi-tripletap status version="), "{ok}");
+        assert!(
+            !repair_needed(true, true, true)
+                && repair_needed(true, false, false)
+                && !repair_needed(false, false, false)
+        );
         assert!(
             ok.contains("installed=yes unit=yes enabled=yes active=yes repair=no"),
             "{ok}"

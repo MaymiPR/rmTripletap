@@ -105,8 +105,9 @@ config and restarts only the service:
   </picture>
 </p>
 
-After every OS update, run `status`; if it says `repair=needed`, run `repair`. The service's log is in
-`journalctl -u xovi-tripletap`.
+After every OS update, run `status`; if it says `repair=needed` (and exits 3), run `repair`. The last line of each
+command and the status line are stable `key=value` lines for scripts ([the interface](docs/INTERFACE.md)). The service's
+log is in `journalctl -u xovi-tripletap`.
 
 ## Configuration
 
@@ -129,6 +130,7 @@ The commands run as root. Keep `config` owned by root.
 | Document | For |
 |---|---|
 | [docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md) | Every file it writes, OS updates, going back to the original |
+| [docs/INTERFACE.md](docs/INTERFACE.md) | The lines and exit codes scripts can rely on |
 | [CHANGELOG.md](CHANGELOG.md) | Changes per version |
 | [CLAUDE.md](CLAUDE.md) | The design, and what is proven where |
 
