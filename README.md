@@ -13,10 +13,15 @@ A service watches the power button. Three presses within two seconds of each oth
 which restarts the tablet's interface with the [xovi](https://github.com/asivery/xovi) mods loaded: the way back after
 an update or a crash left the interface without them.
 
+The sequence works once every three minutes: each one restarts the interface, and the tablet reboots itself when the
+interface restarts too often. A command it runs (xovi's start, or one of your own from the config) is stopped after
+two minutes.
+
 ## Install
 
 Releases carry `xovi-tripletap-<version>-aarch64` (Paper Pro family) and `xovi-tripletap-<version>-armv7`
-(reMarkable 1 and 2), with `SHA256SUMS`. Check the download, copy it to the tablet, and install it there as root:
+(reMarkable 1 and 2), with `SHA256SUMS`. Check the download (its checksum, and that this repository's release
+workflow built it), copy it to the tablet, and install it there as root:
 
 ```sh
 sha256sum -c --ignore-missing SHA256SUMS

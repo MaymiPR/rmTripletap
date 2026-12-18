@@ -77,6 +77,48 @@ impl Presses {
     }
 }
 
+/// The least time between two triggers: each restarts the interface, and the tablet reboots itself when the
+/// interface restarts too often (five times in ten minutes), so at most four come in ten minutes.
+pub const COOLDOWN_MS: u64 = 180_000;
+
+/// What a press did.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Fed {
+    Nothing,
+    /// A sequence is complete: run the action.
+    Trigger,
+    /// A sequence is complete within the cooldown of the last trigger: it is ignored.
+    TooSoon,
+}
+
+/// Counts presses as [`Presses`] does, and lets a completed sequence trigger at most once per `cooldown_ms`.
+#[derive(Debug)]
+pub struct Trigger {
+    presses: Presses,
+    cooldown_ms: u64,
+    last: Option<u64>,
+}
+
+impl Trigger {
+    pub fn new(gap_ms: u64, needed: u32, cooldown_ms: u64) -> Self {
+        Trigger { presses: Presses::new(gap_ms, needed), cooldown_ms, last: None }
+    }
+
+    /// Feeds one event, by its own time. A clock set back since the last trigger does not hold the next one back.
+    pub fn feed(&mut self, e: &Event) -> Fed {
+        if !self.presses.feed(e) {
+            return Fed::Nothing;
+        }
+        match self.last {
+            Some(last) if e.ms >= last && e.ms - last < self.cooldown_ms => Fed::TooSoon,
+            _ => {
+                self.last = Some(e.ms);
+                Fed::Trigger
+            }
+        }
+    }
+}
+
 /// The power button's device for a board (`/proc/device-tree/model`): the reMarkable 1 has it on event1.
 pub fn input_for(model: &str) -> &'static str {
     if model.contains("reMarkable 1.0") {
@@ -133,6 +175,28 @@ mod tests {
 
     fn press(ms: u64) -> Event {
         Event { ms, kind: EV_KEY, code: KEY_POWER, value: 1 }
+    }
+
+    #[test]
+    fn five_sequences_in_a_minute_trigger_once() {
+        let mut t = Trigger::new(2000, 3, COOLDOWN_MS);
+        let mut fired = Vec::new();
+        // five sequences of three presses, 300 ms apart within each and 10 s between them
+        for seq in 0..5u64 {
+            for k in 0..3u64 {
+                let ms = 1_000_000 + seq * 10_000 + k * 300;
+                match t.feed(&press(ms)) {
+                    Fed::Nothing => {}
+                    f => fired.push(f),
+                }
+            }
+        }
+        assert_eq!(fired, [Fed::Trigger, Fed::TooSoon, Fed::TooSoon, Fed::TooSoon, Fed::TooSoon]);
+        // after the cooldown a sequence triggers again
+        let later = 1_000_000 + COOLDOWN_MS;
+        assert_eq!([t.feed(&press(later)), t.feed(&press(later + 300)), t.feed(&press(later + 600))][2], Fed::Trigger);
+        // a clock set back does not hold the next trigger back
+        assert_eq!([t.feed(&press(5)), t.feed(&press(305)), t.feed(&press(605))][2], Fed::Trigger);
     }
 
     #[test]
