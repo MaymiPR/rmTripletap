@@ -25,7 +25,8 @@ workflow built it), copy it to the tablet, and install it there as root:
 
 ```sh
 sha256sum -c --ignore-missing SHA256SUMS
-gh attestation verify xovi-tripletap-<version>-aarch64 -R MaymiPR/xovi-tripletap-rs
+# optional, with the GitHub CLI: shows that this repository's release workflow built the file
+gh attestation verify xovi-tripletap-<version>-aarch64 --repo MaymiPR/xovi-tripletap-rs
 scp xovi-tripletap-<version>-aarch64 root@<tablet>:/tmp/xovi-tripletap
 /tmp/xovi-tripletap install --dry-run   # on the tablet: what would change
 /tmp/xovi-tripletap install
@@ -51,6 +52,20 @@ writes them again from `/home`.
 
 If the original was installed, its files in the same folder are left alone, so its own `enable.sh` puts its service
 back. Do not use `uninstall` for that: it deletes the whole `/home/root/xovi-tripletap` folder.
+
+## Security
+
+**What it does.** It runs as root and reads the power button. The configured number of presses runs xovi's start
+script, which restarts the tablet's interface, and the commands named in `config`.
+
+**What it does not.** Those commands run as root: whoever can write `config` can run anything on the tablet. Only
+root may write it, as the installer leaves it.
+
+**What you do.** Check each download against `SHA256SUMS`, keep `config` owned by root, and run `status` after every
+OS update.
+
+A way to make it write outside the files it names, or run something an attacker chose, is a security bug: please
+report it privately, as [SECURITY.md](SECURITY.md) describes, not in a public issue.
 
 ## Credits
 

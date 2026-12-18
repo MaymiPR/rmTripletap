@@ -14,8 +14,9 @@ All notable changes to this project are documented here. The format follows
   unmounting `/etc` and without restarting the interface.
 - A button sequence triggers at most once every three minutes, each command it runs is stopped after two minutes,
   and the service stops restarting after five failed starts in ten minutes.
-- Static binaries for the Paper Pro family (`aarch64`) and reMarkable 1 and 2 (`armv7`), with `SHA256SUMS` and build
-  provenance (`gh attestation verify`).
+- Static binaries for the Paper Pro family (`aarch64`) and reMarkable 1 and 2 (`armv7`), with `SHA256SUMS`.
+- Release files carry a build provenance attestation, so `gh attestation verify` shows that this repository's
+  release workflow built them.
 
 ### Known limits
 
