@@ -89,8 +89,8 @@ One static binary, `xovi-tripletap`, no C code, `libc` only on Linux:
   writes the unit (`RequiresMountsFor=/home/root`) and its enable link as lasting writes (below); `daemon-reload`;
   restarts the service. It never restarts the interface.
 - `repair`: the unit and link again from the installed binary, for after an OS update. `uninstall`: stop, remove both,
-  `daemon-reload`, delete the directory. `status`: one `key=value` line with `repair=needed` when the binary is there
-  and the unit is not.
+  `daemon-reload`, delete the directory. `status`: one `key=value` line with `repair=needed` (and exit 3) when the
+  binary is there and the unit is not. Every line for scripts is in `docs/INTERFACE.md`.
 
 ### Lasting writes without `umount -R /etc` (proven in CI on real mounts and on a Paper Pro Move)
 
@@ -113,8 +113,8 @@ binary and config, and `repair` puts the unit back (until then triple-tap does n
   is the root partition's own `/etc`. The lasting copy is written into that lower layer, so after a reboot the overlay
   shows it. The running copy, written through the overlay, only makes the change visible before that reboot.
 - **After an OS update.** An update writes the new system to the other A/B root partition and boots it; that partition
-  has none of these files. The home partition (`/home`, encrypted, kept by updates) still holds the binary, its config
-  and certificates, so `repair` writes the system files again. Until then the tool does not run (as with the
+  has none of these files. The home partition (`/home`, encrypted, kept by updates) still holds the binary and its
+  config, so `repair` writes the system files again. Until then the tool does not run (as with the
   original). Nothing here touches the bootloader, the partitions or the A/B slots.
 - **Proven in CI** (`tests/overlay.sh`, on Ubuntu's kernel, as root, on mounts shaped like the tablet's: a read-only
   ext4 root on a writable device, an overlay on its `etc` with a tmpfs upper layer, a tmpfs drop-in on top): the change

@@ -103,7 +103,7 @@ pub use linux::{install, run, status, uninstall};
 
 #[cfg(not(target_os = "linux"))]
 mod elsewhere {
-    pub fn tablet_only() -> Result<(), String> {
+    fn tablet_only() -> Result<(), String> {
         Err("this command runs on the tablet (Linux) only".into())
     }
     pub fn run() -> Result<(), String> {
@@ -116,7 +116,7 @@ mod elsewhere {
         tablet_only()
     }
     pub fn status() -> Result<bool, String> {
-        Err("this command runs on the tablet (Linux) only".into())
+        tablet_only().map(|()| false)
     }
 }
 #[cfg(not(target_os = "linux"))]
@@ -240,7 +240,7 @@ mod linux {
         if dry {
             println!("would run: systemctl stop {UNIT_NAME}");
         } else {
-            let _ = Command::new("systemctl").args(["stop", UNIT_NAME]).status();
+            let _ = systemctl(&["stop", UNIT_NAME]);
         }
         let out =
             persist::change(&removed_ops(), !dry).map_err(|e| format!("the system files: {e}"))?;
