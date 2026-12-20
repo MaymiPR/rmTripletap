@@ -1,4 +1,4 @@
-# How xovi-tripletap-rs works
+# How rmTripletap works
 
 What the tool writes on the tablet, its limits on how often it acts, what happens after an OS update, and how to go
 back to the original. The design and what is proven where are in [CLAUDE.md](../CLAUDE.md).

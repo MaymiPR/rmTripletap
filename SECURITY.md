@@ -1,6 +1,6 @@
 # Security
 
-xovi-tripletap-rs runs as root on a reMarkable tablet and changes system files. A way to make it write outside the
+rmTripletap runs as root on a reMarkable tablet and changes system files. A way to make it write outside the
 files it names, to run something an attacker chose, or to run a command its config does not name, is a security
 bug.
 
