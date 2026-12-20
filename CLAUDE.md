@@ -1,8 +1,9 @@
-# CLAUDE.md: instructions for working in xovi-tripletap-rs
+# CLAUDE.md: instructions for working in rmTripletap
 
 Press the power button three times to start xovi again on a reMarkable tablet. One small static Rust binary with its
 systemd service, for the Paper Pro family and reMarkable 1 and 2. Installs without restarting the interface and
-repairs after an OS update. A Rust rewrite of rmitchellscott/xovi-tripletap.
+repairs after an OS update. A Rust rewrite of rmitchellscott/xovi-tripletap; the command and its service keep the
+original's name, `xovi-tripletap`, so it replaces the original in place.
 
 Read this page first, then [CONTRIBUTING.md](CONTRIBUTING.md).
 
@@ -27,6 +28,8 @@ scripts/build.sh   the static aarch64 and armv7 binaries into dist/, with SHA256
   commit message, an issue or a log excerpt. Examples use `example.com` and `CHANGE_ME`.
 - Never push a tag: releases are the maintainer's.
 - Never touch the tablet's bootloader, partitions, A/B slots or firmware.
+- Never rename the binary, the crate, the systemd unit or a tablet path: the product is rmTripletap, but the
+  command, its service and its files keep the name `xovi-tripletap`, so it replaces the original in place.
 
 ## Design (for the session that builds it)
 

@@ -5,7 +5,7 @@ edition = "2021"
 rust-version = "1.85"
 license = "AGPL-3.0-only"
 description = "Press the power button three times to start xovi again on a reMarkable tablet"
-repository = "https://github.com/MaymiPR/xovi-tripletap-rs"
+repository = "https://github.com/MaymiPR/rmTripletap"
 publish = false
 
 [target.'cfg(target_os = "linux")'.dependencies]
